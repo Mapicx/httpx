@@ -726,6 +726,16 @@ class Client(BaseClient):
         transport: BaseTransport | None = None,
     ) -> BaseTransport:
         if transport is not None:
+            if limits is not DEFAULT_LIMITS:
+                import warnings
+
+                warnings.warn(
+                    "The `limits` argument is ignored when a custom `transport` is "
+                    "provided. Configure limits directly on the transport instead, "
+                    "e.g. `httpx.HTTPTransport(limits=limits)`.",
+                    UserWarning,
+                    stacklevel=3,
+                )
             return transport
 
         return HTTPTransport(
@@ -1440,6 +1450,16 @@ class AsyncClient(BaseClient):
         transport: AsyncBaseTransport | None = None,
     ) -> AsyncBaseTransport:
         if transport is not None:
+            if limits is not DEFAULT_LIMITS:
+                import warnings
+
+                warnings.warn(
+                    "The `limits` argument is ignored when a custom `transport` is "
+                    "provided. Configure limits directly on the transport instead, "
+                    "e.g. `httpx.AsyncHTTPTransport(limits=limits)`.",
+                    UserWarning,
+                    stacklevel=3,
+                )
             return transport
 
         return AsyncHTTPTransport(

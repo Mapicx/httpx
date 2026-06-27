@@ -14,6 +14,23 @@ class directly, and pass it to the client instance. One example is the
 >>> client = httpx.Client(transport=transport)
 ```
 
+!!! note "Configuring connection pool limits with a custom transport"
+    When using a custom `transport=`, any `limits=` argument passed to
+    `httpx.Client` is **ignored** — limits must be set directly on the
+    transport instead:
+
+    ```python
+    # ✗ Wrong — limits= is ignored here
+    transport = httpx.HTTPTransport()
+    client = httpx.Client(transport=transport, limits=httpx.Limits(max_connections=10))
+
+    # ✓ Correct — pass limits to the transport directly
+    transport = httpx.HTTPTransport(limits=httpx.Limits(max_connections=10))
+    client = httpx.Client(transport=transport)
+    ```
+
+
+
 Connection retries are also available via this interface. Requests will be retried the given number of times in case an `httpx.ConnectError` or an `httpx.ConnectTimeout` occurs, allowing smoother operation under flaky networks. If you need other forms of retry behaviors, such as handling read/write errors or reacting to `503 Service Unavailable`, consider general-purpose tools such as [tenacity](https://github.com/jd/tenacity).
 
 ```pycon

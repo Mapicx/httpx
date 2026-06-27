@@ -460,3 +460,68 @@ def test_client_decode_text_using_explicit_encoding():
         assert response.reason_phrase == "OK"
         assert response.encoding == "ISO-8859-1"
         assert response.text == text
+
+
+# ---------------------------------------------------------------------------
+# Tests for the `limits=` ignored warning when a custom transport is provided
+# ---------------------------------------------------------------------------
+
+
+def test_limits_ignored_warning_when_custom_transport_provided():
+    """
+    When `limits=` is explicitly set alongside a custom `transport=`, httpx
+    should emit a UserWarning because the limits are silently discarded.
+
+    The fix lives in Client._init_transport (httpx/_client.py).
+    """
+    import warnings
+
+    transport = httpx.MockTransport(lambda r: httpx.Response(200))
+    custom_limits = httpx.Limits(max_connections=5)
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        httpx.Client(transport=transport, limits=custom_limits)
+
+    assert len(caught) == 1, f"Expected 1 warning, got {len(caught)}: {caught}"
+    assert issubclass(caught[0].category, UserWarning)
+    assert "limits" in str(caught[0].message).lower()
+    assert "transport" in str(caught[0].message).lower()
+
+
+def test_no_warning_when_default_limits_with_custom_transport():
+    """
+    When a custom `transport=` is provided but `limits=` is left at its
+    default, no warning should be emitted — this is normal, valid usage.
+    """
+    import warnings
+
+    transport = httpx.MockTransport(lambda r: httpx.Response(200))
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        httpx.Client(transport=transport)  # no explicit limits=
+
+    warning_categories = [w.category for w in caught]
+    assert UserWarning not in warning_categories, (
+        f"Unexpected UserWarning fired for default limits: {caught}"
+    )
+
+
+@pytest.mark.anyio
+async def test_async_limits_ignored_warning_when_custom_transport_provided():
+    """
+    Same warning check for AsyncClient — both sync and async paths must warn.
+    """
+    import warnings
+
+    transport = httpx.MockTransport(lambda r: httpx.Response(200))
+    custom_limits = httpx.Limits(max_connections=5)
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        httpx.AsyncClient(transport=transport, limits=custom_limits)
+
+    assert len(caught) == 1, f"Expected 1 warning, got {len(caught)}: {caught}"
+    assert issubclass(caught[0].category, UserWarning)
+    assert "limits" in str(caught[0].message).lower()
